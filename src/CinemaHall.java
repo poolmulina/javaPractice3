@@ -86,6 +86,11 @@ public class CinemaHall implements ITicketService {
     public synchronized void printHall() {
         StringBuilder sb = new StringBuilder();
         sb.append("---- Экран ----\n");
+        sb.append("       ");
+        for (int j = 0; j < seatsPerRow; j++) {
+            sb.append(String.format("%2d ", j + 1)); // номера мест над рядами
+        }
+        sb.append("\n");
         for (int i = 0; i < rows; i++) {
             sb.append("Ряд ").append(i + 1).append(": ");
             for (int j = 0; j < seatsPerRow; j++) {
@@ -94,7 +99,7 @@ public class CinemaHall implements ITicketService {
                 } else if (hall[i][j] == SeatStatus.RESERVED) {
                     sb.append("[R]");
                 } else {
-                    sb.append("[S]");
+                    sb.append("[X]");
                 }
             }
             sb.append("\n");
@@ -115,6 +120,11 @@ public class CinemaHall implements ITicketService {
         } catch (IOException e) {
             System.out.println("Ошибка записи статистики: " + e.getMessage());
         }
+    }
+
+    // Статус одного места (нумерация с нуля), нужен для интерактивного режима
+    public synchronized SeatStatus getSeatStatus(int row, int seat) {
+        return hall[row][seat];
     }
 
     public int getSuccessfulReservations() { return successfulReservations.get(); }
