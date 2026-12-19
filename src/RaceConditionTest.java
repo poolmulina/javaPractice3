@@ -1,14 +1,30 @@
 import java.util.concurrent.CountDownLatch;
 
-// 50 потоков бронируют одно и то же место: должен быть 1 успех и 49 отказов
+// 50 потоков бронируют одно и то же место, раунд повторяется много раз
 public class RaceConditionTest {
     public static void main(String[] args) throws InterruptedException {
-        final int THREADS = 50; //число потоков
-        CinemaHall hall = new CinemaHall(5, 10); 
-        CountDownLatch startLatch = new CountDownLatch(1); //счетчик начинается с 1, все потоки ждут пока он не станет 0
-        Thread[] threads = new Thread[THREADS]; //массив потоков              
+        final int THREADS = 50;
+        final int ROUNDS = 200;
+        int correct = 0;
+        for (int r = 1; r <= ROUNDS; r++) {
+            if (runRound(THREADS, r)) {
+                correct++;
+            }
+        }
+        System.out.println("Раундов: " + ROUNDS + ", потоков в каждом: " + THREADS);
+        System.out.println("Без двойной продажи: " + correct + " из " + ROUNDS);
+        if (correct == ROUNDS) {
+            System.out.println("Тест пройден: в каждом раунде ровно 1 успех и " + (THREADS - 1) + " отказов");
+        } else {
+            System.out.println("Тест не пройден");
+        }
+    }
 
-        for (int i = 0; i < THREADS; i++) {
+    private static boolean runRound(int threadsCount, int round) throws InterruptedException {
+        CinemaHall hall = new CinemaHall(5, 10);
+        CountDownLatch startLatch = new CountDownLatch(1);
+        Thread[] threads = new Thread[threadsCount];
+        for (int i = 0; i < threadsCount; i++) {
             threads[i] = new Thread(() -> {
                 try {
                     startLatch.await();
@@ -23,13 +39,12 @@ public class RaceConditionTest {
         for (Thread t : threads) {
             t.join();
         }
-
-        System.out.println("Успехов: " + hall.getSuccessfulReservations());
-        System.out.println("Отказов: " + hall.getFailedReservations());
-        if (hall.getSuccessfulReservations() == 1 && hall.getFailedReservations() == THREADS - 1) {
-            System.out.println("Тест пройден: двойной продажи нет");
-        } else {
-            System.out.println("Тест пройден");
+        int success = hall.getSuccessfulReservations();
+        int failed = hall.getFailedReservations();
+        if (success == 1 && failed == threadsCount - 1) {
+            return true;
         }
+        System.out.println("Раунд " + round + ": успехов " + success + ", отказов " + failed);
+        return false;
     }
 }
